@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.UserMapper">
+
+    <!-- 用户结果映射 -->
+    <resultMap id="UserResultMap" type="User">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="nickname" column="nickname"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="avatar" column="avatar"/>
+        <result property="gender" column="gender"/>
+        <result property="roleId" column="role_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="roleName" column="role_name"/>
+    </resultMap>
+
+    <!-- 根据用户名查询 -->
+    <select id="findByUsername" resultMap="UserResultMap">
+        SELECT u.*, r.name as role_name FROM user u
+        LEFT JOIN role r ON u.role_id = r.id
+        WHERE u.username = #{username}
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultMap="UserResultMap">
+        SELECT u.*, r.name as role_name FROM user u
+        LEFT JOIN role r ON u.role_id = r.id
+        WHERE u.id = #{id}
+    </select>
+
+    <!-- 分页查询用户列表 -->
+    <select id="findList" resultMap="UserResultMap">
+        SELECT u.*, r.name as role_name FROM user u
+        LEFT JOIN role r ON u.role_id = r.id
+        <where>
+            <if test="username != null and username != ''">
+                AND u.username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="roleId != null">
+                AND u.role_id = #{roleId}
+            </if>
+            <if test="status != null">
+                AND u.status = #{status}
+            </if>
+        </where>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 新增用户 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user (username, password, nickname, email, phone, avatar, gender, role_id, status, create_time)
+        VALUES (#{username}, #{password}, #{nickname}, #{email}, #{phone}, #{avatar}, #{gender}, #{roleId}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新用户 -->
+    <update id="update">
+        UPDATE user
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="password != null and password != ''">password = #{password},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除用户 -->
+    <delete id="deleteById">
+        DELETE FROM user WHERE id = #{id}
+    </delete>
+
+    <!-- 统计用户总数 -->
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM user
+    </select>
+
+    <!-- 按角色统计用户数 -->
+    <select id="countByRole" resultType="java.util.Map">
+        SELECT r.name as name, COUNT(u.id) as value
+        FROM user u LEFT JOIN role r ON u.role_id = r.id
+        GROUP BY u.role_id, r.name
+    </select>
+
+    <!-- 按月统计新增用户 -->
+    <select id="countByMonth" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m') as month, COUNT(*) as count
+        FROM user
+        WHERE create_time >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+        ORDER BY month
+    </select>
+</mapper>

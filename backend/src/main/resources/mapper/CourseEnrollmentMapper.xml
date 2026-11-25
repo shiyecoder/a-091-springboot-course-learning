@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.CourseEnrollmentMapper">
+
+    <resultMap id="CourseEnrollmentResultMap" type="CourseEnrollment">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="courseTitle" column="course_title"/>
+        <result property="userName" column="user_name"/>
+    </resultMap>
+
+    <select id="findList" resultMap="CourseEnrollmentResultMap">
+        SELECT ce.*, c.title as course_title, u.nickname as user_name
+        FROM course_enrollment ce
+        LEFT JOIN course c ON ce.course_id = c.id
+        LEFT JOIN user u ON ce.user_id = u.id
+        <where>
+            <if test="userId != null">AND ce.user_id = #{userId}</if>
+            <if test="courseId != null">AND ce.course_id = #{courseId}</if>
+        </where>
+        ORDER BY ce.create_time DESC
+    </select>
+
+    <select id="findByUserAndCourse" resultType="CourseEnrollment">
+        SELECT * FROM course_enrollment WHERE user_id = #{userId} AND course_id = #{courseId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course_enrollment (user_id, course_id, create_time) VALUES (#{userId}, #{courseId}, NOW())
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM course_enrollment WHERE id = #{id}
+    </delete>
+
+    <!-- 查询用户所有选修记录 -->
+    <select id="findByUserId" resultMap="CourseEnrollmentResultMap">
+        SELECT ce.*, c.title as course_title
+        FROM course_enrollment ce
+        LEFT JOIN course c ON ce.course_id = c.id
+        WHERE ce.user_id = #{userId}
+        ORDER BY ce.create_time DESC
+    </select>
+
+    <!-- 根据用户和课程删除选修记录 -->
+    <delete id="deleteByUserAndCourse">
+        DELETE FROM course_enrollment WHERE user_id = #{userId} AND course_id = #{courseId}
+    </delete>
+
+    <!-- 课程选课人数TOP N -->
+    <select id="countTopCourses" resultType="java.util.Map">
+        SELECT c.title as name, COUNT(ce.id) as value
+        FROM course c
+        LEFT JOIN course_enrollment ce ON c.id = ce.course_id
+        GROUP BY c.id, c.title
+        ORDER BY value DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.MenuMapper">
+
+    <!-- 查询所有菜单 -->
+    <select id="findAll" resultType="Menu">
+        SELECT * FROM menu ORDER BY sort_order
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="Menu">
+        SELECT * FROM menu WHERE id = #{id}
+    </select>
+
+    <!-- 根据角色ID查询菜单(动态菜单) -->
+    <select id="findByRoleId" resultType="Menu">
+        SELECT m.* FROM menu m
+        INNER JOIN role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId} AND m.status = 1
+        ORDER BY m.sort_order
+    </select>
+
+    <!-- 新增菜单 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO menu (parent_id, name, path, component, icon, sort_order, type, visible, status, create_time)
+        VALUES (#{parentId}, #{name}, #{path}, #{component}, #{icon}, #{sortOrder}, #{type}, #{visible}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新菜单 -->
+    <update id="update">
+        UPDATE menu
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="path != null">path = #{path},</if>
+            <if test="component != null">component = #{component},</if>
+            <if test="icon != null">icon = #{icon},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="visible != null">visible = #{visible},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除菜单 -->
+    <delete id="deleteById">
+        DELETE FROM menu WHERE id = #{id}
+    </delete>
+
+    <!-- 根据角色ID查询已分配的菜单ID列表 -->
+    <select id="findMenuIdsByRoleId" resultType="Long">
+        SELECT menu_id FROM role_menu WHERE role_id = #{roleId}
+    </select>
+
+    <!-- 删除角色的所有菜单关联 -->
+    <delete id="deleteRoleMenus">
+        DELETE FROM role_menu WHERE role_id = #{roleId}
+    </delete>
+
+    <!-- 批量插入角色菜单关联 -->
+    <insert id="insertRoleMenus">
+        INSERT INTO role_menu (role_id, menu_id) VALUES
+        <foreach collection="menuIds" item="menuId" separator=",">
+            (#{roleId}, #{menuId})
+        </foreach>
+    </insert>
+</mapper>

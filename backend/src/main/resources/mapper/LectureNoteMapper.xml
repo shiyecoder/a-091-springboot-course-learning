@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.LectureNoteMapper">
+
+    <resultMap id="LectureNoteResultMap" type="LectureNote">
+        <id property="id" column="id"/>
+        <result property="chapterId" column="chapter_id"/>
+        <result property="title" column="title"/>
+        <result property="fileUrl" column="file_url"/>
+        <result property="fileType" column="file_type"/>
+        <result property="fileSize" column="file_size"/>
+        <result property="downloadCount" column="download_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="chapterTitle" column="chapter_title"/>
+    </resultMap>
+
+    <select id="findList" resultMap="LectureNoteResultMap">
+        SELECT ln.*, ch.title as chapter_title FROM lecture_note ln
+        LEFT JOIN chapter ch ON ln.chapter_id = ch.id
+        <where>
+            <if test="chapterId != null">AND ln.chapter_id = #{chapterId}</if>
+            <if test="courseId != null">AND ch.course_id = #{courseId}</if>
+            <if test="title != null and title != ''">AND ln.title LIKE CONCAT('%', #{title}, '%')</if>
+        </where>
+        ORDER BY ln.create_time DESC
+    </select>
+
+    <select id="findById" resultType="LectureNote">
+        SELECT * FROM lecture_note WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO lecture_note (chapter_id, title, file_url, file_type, file_size, download_count, create_time)
+        VALUES (#{chapterId}, #{title}, #{fileUrl}, #{fileType}, #{fileSize}, 0, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE lecture_note
+        <set>
+            <if test="chapterId != null">chapter_id = #{chapterId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="fileUrl != null">file_url = #{fileUrl},</if>
+            <if test="fileType != null">file_type = #{fileType},</if>
+            <if test="fileSize != null">file_size = #{fileSize},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM lecture_note WHERE id = #{id}
+    </delete>
+
+    <update id="incrementDownloadCount">
+        UPDATE lecture_note SET download_count = download_count + 1 WHERE id = #{id}
+    </update>
+
+    <select id="findByChapterId" resultMap="LectureNoteResultMap">
+        SELECT ln.*, ch.title as chapter_title FROM lecture_note ln
+        LEFT JOIN chapter ch ON ln.chapter_id = ch.id
+        WHERE ln.chapter_id = #{chapterId}
+        ORDER BY ln.create_time DESC
+    </select>
+</mapper>

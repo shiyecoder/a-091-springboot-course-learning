@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.ExerciseRecordMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO exercise_record (exercise_id, user_id, selected_answer, is_correct, create_time)
+        VALUES (#{exerciseId}, #{userId}, #{selectedAnswer}, #{isCorrect}, NOW())
+    </insert>
+
+    <select id="findByUserAndChapter" resultType="ExerciseRecord">
+        SELECT er.* FROM exercise_record er
+        INNER JOIN exercise e ON er.exercise_id = e.id
+        WHERE er.user_id = #{userId} AND e.chapter_id = #{chapterId}
+        ORDER BY er.create_time DESC
+    </select>
+
+    <select id="findByUserAndExercise" resultType="ExerciseRecord">
+        SELECT * FROM exercise_record
+        WHERE user_id = #{userId} AND exercise_id = #{exerciseId}
+        ORDER BY create_time DESC LIMIT 1
+    </select>
+
+    <select id="findList" resultType="ExerciseRecord">
+        SELECT * FROM exercise_record
+        <where>
+            <if test="exerciseId != null">AND exercise_id = #{exerciseId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+</mapper>

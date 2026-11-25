@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.QuizAnswerLogMapper">
+
+    <resultMap id="QuizAnswerLogResultMap" type="QuizAnswerLog">
+        <id property="id" column="id"/>
+        <result property="quizId" column="quiz_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="videoId" column="video_id"/>
+        <result property="selectedAnswer" column="selected_answer"/>
+        <result property="isCorrect" column="is_correct"/>
+        <result property="attemptCount" column="attempt_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="userName" column="user_name"/>
+        <result property="question" column="question"/>
+    </resultMap>
+
+    <select id="findByQuizAndUser" resultType="QuizAnswerLog">
+        SELECT * FROM quiz_answer_log WHERE quiz_id = #{quizId} AND user_id = #{userId}
+        ORDER BY create_time DESC LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO quiz_answer_log (quiz_id, user_id, video_id, selected_answer, is_correct, attempt_count, create_time)
+        VALUES (#{quizId}, #{userId}, #{videoId}, #{selectedAnswer}, #{isCorrect}, #{attemptCount}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE quiz_answer_log
+        SET selected_answer = #{selectedAnswer}, is_correct = #{isCorrect}, attempt_count = #{attemptCount}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findByVideoAndUser" resultType="QuizAnswerLog">
+        SELECT * FROM quiz_answer_log WHERE video_id = #{videoId} AND user_id = #{userId}
+    </select>
+
+    <select id="findByQuizId" resultMap="QuizAnswerLogResultMap">
+        SELECT qal.*, u.nickname as user_name, vq.question
+        FROM quiz_answer_log qal
+        LEFT JOIN user u ON qal.user_id = u.id
+        LEFT JOIN video_quiz vq ON qal.quiz_id = vq.id
+        WHERE qal.quiz_id = #{quizId}
+        ORDER BY qal.create_time DESC
+    </select>
+
+    <select id="findList" resultMap="QuizAnswerLogResultMap">
+        SELECT qal.*, u.nickname as user_name, vq.question
+        FROM quiz_answer_log qal
+        LEFT JOIN user u ON qal.user_id = u.id
+        LEFT JOIN video_quiz vq ON qal.quiz_id = vq.id
+        <where>
+            <if test="quizId != null">AND qal.quiz_id = #{quizId}</if>
+            <if test="userId != null">AND qal.user_id = #{userId}</if>
+        </where>
+        ORDER BY qal.create_time DESC
+    </select>
+</mapper>

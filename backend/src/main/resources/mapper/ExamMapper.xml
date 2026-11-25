@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.ExamMapper">
+
+    <resultMap id="ExamResultMap" type="Exam">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="title" column="title"/>
+        <result property="duration" column="duration"/>
+        <result property="totalScore" column="total_score"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="courseTitle" column="course_title"/>
+    </resultMap>
+
+    <select id="findList" resultMap="ExamResultMap">
+        SELECT e.*, c.title as course_title FROM exam e
+        LEFT JOIN course c ON e.course_id = c.id
+        <where>
+            <if test="courseId != null">AND e.course_id = #{courseId}</if>
+            <if test="title != null and title != ''">AND e.title LIKE CONCAT('%', #{title}, '%')</if>
+            <if test="status != null">AND e.status = #{status}</if>
+        </where>
+        ORDER BY e.create_time DESC
+    </select>
+
+    <select id="findById" resultMap="ExamResultMap">
+        SELECT e.*, c.title as course_title FROM exam e
+        LEFT JOIN course c ON e.course_id = c.id
+        WHERE e.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO exam (course_id, title, duration, total_score, start_time, end_time, status, create_time)
+        VALUES (#{courseId}, #{title}, #{duration}, #{totalScore}, #{startTime}, #{endTime}, #{status}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE exam
+        <set>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="totalScore != null">total_score = #{totalScore},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM exam WHERE id = #{id}
+    </delete>
+
+    <select id="findByCourseId" resultMap="ExamResultMap">
+        SELECT e.*, c.title as course_title FROM exam e
+        LEFT JOIN course c ON e.course_id = c.id
+        WHERE e.course_id = #{courseId}
+        ORDER BY e.create_time DESC
+    </select>
+</mapper>

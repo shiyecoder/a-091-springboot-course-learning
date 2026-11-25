@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.VideoMapper">
+
+    <resultMap id="VideoResultMap" type="Video">
+        <id property="id" column="id"/>
+        <result property="chapterId" column="chapter_id"/>
+        <result property="title" column="title"/>
+        <result property="url" column="url"/>
+        <result property="duration" column="duration"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createTime" column="create_time"/>
+        <result property="chapterTitle" column="chapter_title"/>
+        <result property="courseTitle" column="course_title"/>
+        <result property="courseId" column="course_id"/>
+    </resultMap>
+
+    <select id="findList" resultMap="VideoResultMap">
+        SELECT v.*, ch.title as chapter_title, c.title as course_title, ch.course_id as course_id
+        FROM video v
+        LEFT JOIN chapter ch ON v.chapter_id = ch.id
+        LEFT JOIN course c ON ch.course_id = c.id
+        <where>
+            <if test="chapterId != null">AND v.chapter_id = #{chapterId}</if>
+            <if test="courseId != null">AND ch.course_id = #{courseId}</if>
+            <if test="title != null and title != ''">AND v.title LIKE CONCAT('%', #{title}, '%')</if>
+        </where>
+        ORDER BY v.chapter_id, v.sort_order
+    </select>
+
+    <select id="findById" resultMap="VideoResultMap">
+        SELECT v.*, ch.title as chapter_title, c.title as course_title, ch.course_id as course_id
+        FROM video v
+        LEFT JOIN chapter ch ON v.chapter_id = ch.id
+        LEFT JOIN course c ON ch.course_id = c.id
+        WHERE v.id = #{id}
+    </select>
+
+    <select id="findByChapterId" resultType="Video">
+        SELECT * FROM video WHERE chapter_id = #{chapterId} ORDER BY sort_order
+    </select>
+
+    <select id="findAll" resultType="Video">
+        SELECT * FROM video ORDER BY id
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO video (chapter_id, title, url, duration, sort_order, create_time)
+        VALUES (#{chapterId}, #{title}, #{url}, #{duration}, #{sortOrder}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE video
+        <set>
+            <if test="chapterId != null">chapter_id = #{chapterId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="url != null">url = #{url},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM video WHERE id = #{id}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM video
+    </select>
+
+    <!-- 按课程统计视频数量 -->
+    <select id="countByCourse" resultType="java.util.Map">
+        SELECT c.title as name, COUNT(v.id) as value
+        FROM course c
+        LEFT JOIN chapter ch ON ch.course_id = c.id
+        LEFT JOIN video v ON v.chapter_id = ch.id
+        GROUP BY c.id, c.title
+        ORDER BY value DESC
+    </select>
+</mapper>

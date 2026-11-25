@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.ChapterMapper">
+
+    <resultMap id="ChapterResultMap" type="Chapter">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="title" column="title"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createTime" column="create_time"/>
+        <result property="courseTitle" column="course_title"/>
+    </resultMap>
+
+    <select id="findList" resultMap="ChapterResultMap">
+        SELECT ch.*, c.title as course_title FROM chapter ch
+        LEFT JOIN course c ON ch.course_id = c.id
+        <where>
+            <if test="courseId != null">AND ch.course_id = #{courseId}</if>
+            <if test="title != null and title != ''">AND ch.title LIKE CONCAT('%', #{title}, '%')</if>
+        </where>
+        ORDER BY ch.course_id, ch.sort_order
+    </select>
+
+    <select id="findById" resultMap="ChapterResultMap">
+        SELECT ch.*, c.title as course_title FROM chapter ch
+        LEFT JOIN course c ON ch.course_id = c.id
+        WHERE ch.id = #{id}
+    </select>
+
+    <select id="findByCourseId" resultType="Chapter">
+        SELECT * FROM chapter WHERE course_id = #{courseId} ORDER BY sort_order
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO chapter (course_id, title, sort_order, create_time)
+        VALUES (#{courseId}, #{title}, #{sortOrder}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE chapter
+        <set>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM chapter WHERE id = #{id}
+    </delete>
+</mapper>

@@ -1,0 +1,51 @@
+# 服务器配置
+server:
+  port: 8081
+  tomcat:
+    connection-timeout: 600000
+    max-swallow-size: -1
+
+# Spring 配置
+spring:
+  # 数据源配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/online_learning?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: root
+    password: 123456
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 1500MB
+      max-request-size: 1500MB
+
+  # Jackson 时间格式化
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.onlinelearning.entity
+  configuration:
+    # 驼峰命名映射
+    map-underscore-to-camel-case: true
+    # 日志输出
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# PageHelper 分页配置
+pagehelper:
+  helper-dialect: mysql
+  reasonable: true
+  support-methods-arguments: true
+
+# JWT 配置
+jwt:
+  secret: OnlineLearningPlatformSecretKey2026
+  expiration: 86400000
+
+# 文件上传保存路径(D盘，项目同名目录)
+file:
+  upload-path: ${user.dir}/

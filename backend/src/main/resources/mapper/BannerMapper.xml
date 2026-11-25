@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.BannerMapper">
+
+    <select id="findList" resultType="Banner">
+        SELECT * FROM banner
+        <where>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY sort_order ASC, id DESC
+    </select>
+
+    <select id="findById" resultType="Banner">
+        SELECT * FROM banner WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO banner (title, description, image_url, link_url, bg_color, sort_order, status, create_time)
+        VALUES (#{title}, #{description}, #{imageUrl}, #{linkUrl}, #{bgColor}, #{sortOrder}, #{status}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE banner
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="imageUrl != null">image_url = #{imageUrl},</if>
+            <if test="linkUrl != null">link_url = #{linkUrl},</if>
+            <if test="bgColor != null">bg_color = #{bgColor},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM banner WHERE id = #{id}
+    </delete>
+</mapper>

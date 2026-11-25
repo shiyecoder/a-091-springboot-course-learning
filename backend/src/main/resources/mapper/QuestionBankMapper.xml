@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.QuestionBankMapper">
+
+    <resultMap id="QBResultMap" type="QuestionBank">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="type" column="type"/>
+        <result property="question" column="question"/>
+        <result property="options" column="options"/>
+        <result property="answer" column="answer"/>
+        <result property="explanation" column="explanation"/>
+        <result property="score" column="score"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="createTime" column="create_time"/>
+        <result property="courseTitle" column="course_title"/>
+    </resultMap>
+
+    <select id="findList" resultMap="QBResultMap">
+        SELECT qb.*, c.title as course_title
+        FROM question_bank qb
+        LEFT JOIN course c ON qb.course_id = c.id
+        <where>
+            <if test="courseId != null">AND qb.course_id = #{courseId}</if>
+            <if test="type != null">AND qb.type = #{type}</if>
+            <if test="question != null and question != ''">AND qb.question LIKE CONCAT('%', #{question}, '%')</if>
+        </where>
+        ORDER BY qb.id DESC
+    </select>
+
+    <select id="findById" resultMap="QBResultMap">
+        SELECT qb.*, c.title as course_title
+        FROM question_bank qb LEFT JOIN course c ON qb.course_id = c.id
+        WHERE qb.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO question_bank (course_id, type, question, options, answer, explanation, score, difficulty, create_time)
+        VALUES (#{courseId}, #{type}, #{question}, #{options}, #{answer}, #{explanation}, #{score}, #{difficulty}, NOW())
+    </insert>
+
+    <insert id="batchInsert">
+        INSERT INTO question_bank (course_id, type, question, options, answer, explanation, score, difficulty, create_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.courseId}, #{item.type}, #{item.question}, #{item.options}, #{item.answer}, #{item.explanation}, #{item.score}, #{item.difficulty}, NOW())
+        </foreach>
+    </insert>
+
+    <update id="update">
+        UPDATE question_bank
+        <set>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="question != null">question = #{question},</if>
+            <if test="options != null">options = #{options},</if>
+            <if test="answer != null">answer = #{answer},</if>
+            <if test="explanation != null">explanation = #{explanation},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="difficulty != null">difficulty = #{difficulty},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM question_bank WHERE id = #{id}
+    </delete>
+
+    <select id="randomPick" resultMap="QBResultMap">
+        SELECT qb.*, c.title as course_title
+        FROM question_bank qb LEFT JOIN course c ON qb.course_id = c.id
+        <where>
+            <if test="courseId != null">AND qb.course_id = #{courseId}</if>
+            <if test="type != null">AND qb.type = #{type}</if>
+            <if test="difficulty != null">AND qb.difficulty = #{difficulty}</if>
+        </where>
+        ORDER BY RAND()
+        LIMIT #{count}
+    </select>
+</mapper>

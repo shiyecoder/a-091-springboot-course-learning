@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.RoleMapper">
+
+    <!-- 查询所有角色 -->
+    <select id="findAll" resultType="Role">
+        SELECT * FROM role ORDER BY id
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="Role">
+        SELECT * FROM role WHERE id = #{id}
+    </select>
+
+    <!-- 分页查询角色 -->
+    <select id="findList" resultType="Role">
+        SELECT * FROM role
+        <where>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+        ORDER BY id
+    </select>
+
+    <!-- 新增角色 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO role (name, code, description, status, create_time)
+        VALUES (#{name}, #{code}, #{description}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新角色 -->
+    <update id="update">
+        UPDATE role
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="code != null">code = #{code},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除角色 -->
+    <delete id="deleteById">
+        DELETE FROM role WHERE id = #{id}
+    </delete>
+</mapper>

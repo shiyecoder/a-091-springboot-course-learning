@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.LearningProgressMapper">
+
+    <resultMap id="LearningProgressResultMap" type="LearningProgress">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="videoId" column="video_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="lastPosition" column="last_position"/>
+        <result property="isCompleted" column="is_completed"/>
+        <result property="totalDuration" column="total_duration"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="userName" column="user_name"/>
+        <result property="videoTitle" column="video_title"/>
+        <result property="courseTitle" column="course_title"/>
+    </resultMap>
+
+    <select id="findList" resultMap="LearningProgressResultMap">
+        SELECT lp.*, u.nickname as user_name, v.title as video_title, c.title as course_title
+        FROM learning_progress lp
+        LEFT JOIN user u ON lp.user_id = u.id
+        LEFT JOIN video v ON lp.video_id = v.id
+        LEFT JOIN course c ON lp.course_id = c.id
+        <where>
+            <if test="userId != null">AND lp.user_id = #{userId}</if>
+            <if test="courseId != null">AND lp.course_id = #{courseId}</if>
+        </where>
+        ORDER BY lp.update_time DESC
+    </select>
+
+    <select id="findByUserAndVideo" resultType="LearningProgress">
+        SELECT * FROM learning_progress WHERE user_id = #{userId} AND video_id = #{videoId}
+    </select>
+
+    <!-- 查询用户某课程的学习进度 -->
+    <select id="findByUserAndCourse" resultMap="LearningProgressResultMap">
+        SELECT lp.*, v.title as video_title, c.title as course_title
+        FROM learning_progress lp
+        LEFT JOIN video v ON lp.video_id = v.id
+        LEFT JOIN course c ON lp.course_id = c.id
+        WHERE lp.user_id = #{userId} AND lp.course_id = #{courseId}
+        ORDER BY lp.update_time DESC
+    </select>
+
+    <!-- 新增学习进度 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO learning_progress (user_id, video_id, course_id, last_position, is_completed, total_duration, update_time)
+        VALUES (#{userId}, #{videoId}, #{courseId}, #{lastPosition}, #{isCompleted}, #{totalDuration}, NOW())
+    </insert>
+
+    <!-- 更新学习进度 -->
+    <update id="update">
+        UPDATE learning_progress
+        <set>
+            <if test="lastPosition != null">last_position = #{lastPosition},</if>
+            <if test="isCompleted != null">is_completed = #{isCompleted},</if>
+            <if test="totalDuration != null">total_duration = #{totalDuration},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除学习进度 -->
+    <delete id="deleteById">
+        DELETE FROM learning_progress WHERE id = #{id}
+    </delete>
+
+    <!-- 最近N天每日学习人数 -->
+    <select id="countRecentDays" resultType="java.util.Map">
+        SELECT DATE_FORMAT(update_time, '%m-%d') as name, COUNT(DISTINCT user_id) as value
+        FROM learning_progress
+        WHERE update_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+        GROUP BY DATE_FORMAT(update_time, '%m-%d')
+        ORDER BY name
+    </select>
+
+    <!-- 活跃用户数(近7天) -->
+    <select id="countActiveUsers" resultType="int">
+        SELECT COUNT(DISTINCT user_id) FROM learning_progress
+        WHERE update_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+    </select>
+
+    <!-- 按课程聚合用户学习进度 -->
+    <select id="findCourseProgressByUser" resultType="java.util.Map">
+        SELECT
+            lp.course_id AS courseId,
+            c.title AS courseTitle,
+            c.cover AS cover,
+            COUNT(DISTINCT lp.video_id) AS watchedCount,
+            (SELECT COUNT(*) FROM video v2 INNER JOIN chapter ch2 ON v2.chapter_id = ch2.id WHERE ch2.course_id = lp.course_id) AS totalCount,
+            ROUND(
+                COUNT(DISTINCT CASE WHEN lp.is_completed = 1 THEN lp.video_id END) * 100.0
+                / NULLIF((SELECT COUNT(*) FROM video v2 INNER JOIN chapter ch2 ON v2.chapter_id = ch2.id WHERE ch2.course_id = lp.course_id), 0)
+            , 0) AS progress,
+            MAX(lp.update_time) AS updateTime
+        FROM learning_progress lp
+        LEFT JOIN course c ON lp.course_id = c.id
+        WHERE lp.user_id = #{userId}
+        GROUP BY lp.course_id, c.title, c.cover
+        ORDER BY MAX(lp.update_time) DESC
+    </select>
+</mapper>

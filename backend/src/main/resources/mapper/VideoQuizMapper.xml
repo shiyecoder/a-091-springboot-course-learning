@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onlinelearning.mapper.VideoQuizMapper">
+
+    <resultMap id="VideoQuizResultMap" type="VideoQuiz">
+        <id property="id" column="id"/>
+        <result property="videoId" column="video_id"/>
+        <result property="triggerTime" column="trigger_time"/>
+        <result property="question" column="question"/>
+        <result property="type" column="type"/>
+        <result property="options" column="options"/>
+        <result property="answer" column="answer"/>
+        <result property="explanation" column="explanation"/>
+        <result property="createTime" column="create_time"/>
+        <result property="videoTitle" column="video_title"/>
+    </resultMap>
+
+    <select id="findList" resultMap="VideoQuizResultMap">
+        SELECT vq.*, v.title as video_title FROM video_quiz vq
+        LEFT JOIN video v ON vq.video_id = v.id
+        <where>
+            <if test="videoId != null">AND vq.video_id = #{videoId}</if>
+            <if test="question != null and question != ''">AND vq.question LIKE CONCAT('%', #{question}, '%')</if>
+        </where>
+        ORDER BY vq.video_id, vq.trigger_time
+    </select>
+
+    <select id="findByVideoId" resultType="VideoQuiz">
+        SELECT * FROM video_quiz WHERE video_id = #{videoId} ORDER BY trigger_time
+    </select>
+
+    <select id="findById" resultMap="VideoQuizResultMap">
+        SELECT vq.*, v.title as video_title FROM video_quiz vq
+        LEFT JOIN video v ON vq.video_id = v.id
+        WHERE vq.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO video_quiz (video_id, trigger_time, question, type, options, answer, explanation, create_time)
+        VALUES (#{videoId}, #{triggerTime}, #{question}, #{type}, #{options}, #{answer}, #{explanation}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE video_quiz
+        <set>
+            <if test="videoId != null">video_id = #{videoId},</if>
+            <if test="triggerTime != null">trigger_time = #{triggerTime},</if>
+            <if test="question != null">question = #{question},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="options != null">options = #{options},</if>
+            <if test="answer != null">answer = #{answer},</if>
+            <if test="explanation != null">explanation = #{explanation},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM video_quiz WHERE id = #{id}
+    </delete>
+
+    <!-- 统计各题正确率 -->
+    <select id="getQuizStats" resultType="java.util.Map">
+        SELECT vq.id, vq.question,
+               COUNT(qal.id) as total_attempts,
+               SUM(CASE WHEN qal.is_correct = 1 THEN 1 ELSE 0 END) as correct_count,
+               ROUND(SUM(CASE WHEN qal.is_correct = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(qal.id), 0), 1) as correct_rate
+        FROM video_quiz vq
+        LEFT JOIN quiz_answer_log qal ON vq.id = qal.quiz_id
+        <where>
+            <if test="videoId != null">AND vq.video_id = #{videoId}</if>
+        </where>
+        GROUP BY vq.id, vq.question
+        ORDER BY vq.trigger_time
+    </select>
+</mapper>
